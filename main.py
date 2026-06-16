@@ -24,15 +24,17 @@ mqtt_client: Optional[MQTTClient] = None
 connected_ws_clients: Set[WebSocket] = set()
 start_time = time.time()
 last_reading: Optional[dict] = None
+main_event_loop: Optional[asyncio.AbstractEventLoop] = None
 
 
 # ─── Lifespan (startup / shutdown) ──────────────────────────────────────────
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    global ml_engine, mqtt_client
+    global ml_engine, mqtt_client, main_event_loop
 
     # Startup
     print("[APP] Starting up...")
+    main_event_loop = asyncio.get_running_loop()
     create_tables()
     ml_engine = MLEngine()
     mqtt_client = MQTTClient(on_message_callback=handle_mqtt_message)
@@ -66,8 +68,11 @@ app.add_middleware(
 # ─── Core Pipeline ───────────────────────────────────────────────────────────
 def handle_mqtt_message(payload: dict):
     """Called by the MQTT subscriber thread when a new sensor reading arrives."""
+    if main_event_loop is None:
+        print("[PIPELINE] No main event loop captured yet — dropping reading.")
+        return
     asyncio.run_coroutine_threadsafe(
-        process_reading(payload), asyncio.get_event_loop()
+        process_reading(payload), main_event_loop
     )
 
 
