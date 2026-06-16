@@ -1,0 +1,11 @@
+fastapi
+uvicorn[standard]
+paho-mqtt
+scikit-learn
+pandas
+numpy
+imbalanced-learn
+sqlalchemy
+joblib
+python-multipart
+websockets
